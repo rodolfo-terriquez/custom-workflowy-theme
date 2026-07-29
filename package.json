@@ -1,0 +1,16 @@
+{
+  "name": "custom-workflowy-theme",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A visual builder for custom Workflowy color themes.",
+  "homepage": "https://custom-workflowy-theme.pages.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rodolfo-terriquez/custom-workflowy-theme.git"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test"
+  }
+}

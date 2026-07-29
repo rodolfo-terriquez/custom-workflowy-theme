@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Build a custom Workflowy color theme and preview every change in a live miniature Workflowy."
+    />
+    <title>Workflowy Theme Builder</title>
+    <link rel="stylesheet" href="./styles.css?v=20260729-4" />
+  </head>
+  <body>
+    <div class="theme-builder-shell">
+      <aside class="builder-panel" aria-label="Theme controls">
+        <div class="builder-intro">
+          <h1>Workflowy Theme Builder</h1>
+        </div>
+
+        <div class="theme-name-field">
+          <label for="theme-name">Theme name</label>
+          <input
+            id="theme-name"
+            type="text"
+            maxlength="100"
+            value="My Workflowy Theme"
+            autocomplete="off"
+          />
+        </div>
+
+        <section class="color-editor" aria-labelledby="active-color-label">
+          <div class="editor-heading">
+            <div>
+              <span class="eyebrow">Editing</span>
+              <h2 id="active-color-label">Page background</h2>
+            </div>
+            <button id="reset-color" class="text-button" type="button">Reset</button>
+          </div>
+          <div class="picker-row">
+            <label class="color-well" for="color-picker">
+              <input id="color-picker" type="color" value="#ffffff" />
+              <span aria-hidden="true"></span>
+            </label>
+            <div class="hex-field">
+              <label for="hex-value">Hex</label>
+              <input
+                id="hex-value"
+                type="text"
+                value="#FFFFFF"
+                maxlength="9"
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+          <div id="quick-colors" class="quick-colors" aria-label="Quick colors"></div>
+        </section>
+
+        <div id="control-groups" class="control-groups"></div>
+
+        <div class="builder-actions">
+          <button id="copy-theme" class="primary-button" type="button">
+            <span>Copy Your Theme</span>
+          </button>
+          <button id="reset-theme" class="secondary-button" type="button">
+            Reset theme
+          </button>
+        </div>
+      </aside>
+
+      <main class="preview-stage">
+        <div class="preview-stage-header">
+          <div>
+            <span class="eyebrow">Live preview</span>
+            <h2>Try your theme as you build it</h2>
+          </div>
+          <div class="preview-stage-actions">
+            <button id="share-theme" class="stage-button" type="button">Share theme</button>
+          </div>
+        </div>
+
+        <div class="preview-wrap">
+          <div id="workflowy-demo" class="workflowy-demo" data-surface="main">
+            <aside class="demo-left-bar wf-left-bar" data-surface="left-bar">
+              <div class="demo-brand" aria-label="Workflowy">
+                <span class="demo-brand-glyph" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                </span>
+              </div>
+              <nav class="demo-nav" aria-label="Demo navigation">
+                <button class="demo-nav-item" type="button">
+                  <span aria-hidden="true">□</span>
+                  <span>Today</span>
+                </button>
+              </nav>
+              <div class="demo-nav-heading">
+                <span>Starred</span>
+              </div>
+              <nav class="demo-nav" aria-label="Starred">
+                <button class="demo-nav-item" type="button">
+                  <span aria-hidden="true">›</span>
+                  <span>Theme inspiration</span>
+                </button>
+              </nav>
+              <div class="demo-nav-heading">
+                <span>Home</span>
+              </div>
+              <nav class="demo-nav demo-spaces" aria-label="Home outline">
+                <button class="demo-nav-item demo-nav-label" type="button">
+                  <span>Inbox</span>
+                </button>
+                <button class="demo-nav-item demo-nav-label is-active" type="button">
+                  <span>Daily Calendar</span>
+                </button>
+                <button class="demo-nav-item demo-nav-label" type="button">
+                  <span>Meetings</span>
+                </button>
+              </nav>
+              <button class="demo-new-node" type="button"><span aria-hidden="true">＋</span> New node</button>
+            </aside>
+
+            <section class="demo-app">
+              <header class="demo-header wf-header" data-surface="header">
+                <div class="demo-history">
+                  <button class="header-btn" id="back-btn" type="button" title="Back">←</button>
+                  <button class="header-btn" id="forward-btn" type="button" title="Forward" hidden>→</button>
+                  <button class="header-btn" id="home-btn" type="button" title="Home">⌂</button>
+                </div>
+                <nav class="breadcrumb" id="breadcrumb" aria-label="Breadcrumb"></nav>
+                <div class="demo-header-spacer"></div>
+              </header>
+
+              <section class="main wf-main" id="main">
+                <div class="demo-outline-center">
+                  <h1
+                    class="page-title"
+                    id="page-title"
+                    contenteditable="true"
+                    style="display: none"
+                  ></h1>
+                  <div class="outliner" id="outliner"></div>
+                  <button class="add-item-btn" id="add-item-btn" type="button" title="Add item">+</button>
+                </div>
+                <div class="drag-preview" id="drag-preview"></div>
+              </section>
+
+              <div id="preview-menu" class="preview-menu wf-menu" data-surface="menu" hidden>
+                <label class="demo-search-field">
+                  <span aria-hidden="true">⌕</span>
+                  <input type="text" value="Theme ideas" aria-label="Quick search" />
+                </label>
+                <button type="button">Add to starred</button>
+                <button type="button">Duplicate</button>
+                <button class="danger-menu-item" type="button">Move to trash</button>
+              </div>
+
+              <div id="dialog-scrim" class="dialog-scrim" hidden>
+                <section
+                  class="preview-dialog wf-dialog"
+                  data-surface="dialog"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="dialog-title"
+                >
+                  <button id="dialog-close" class="dialog-close" type="button" aria-label="Close">×</button>
+                  <span class="eyebrow">Dialog preview</span>
+                  <h2 id="dialog-title">A Workflowy dialog</h2>
+                  <p>This sample appears while you edit dialog colors.</p>
+                  <div class="dialog-input-row">
+                    <input type="text" value="Example field" readonly />
+                    <button type="button">Done</button>
+                  </div>
+                </section>
+              </div>
+
+              <div class="zoom-overlay" id="zoom-overlay"></div>
+              <div class="shortcuts-panel" id="shortcuts-panel"></div>
+              <div class="demo-toast" id="demo-toast">Type “/” for commands</div>
+              <button class="reset-btn" id="reset-btn" type="button">Reset outline</button>
+              <button class="restart-btn" id="restart-btn" type="button" hidden>Restart</button>
+            </section>
+
+            <section
+              id="install-guide"
+              class="install-guide"
+              aria-labelledby="install-guide-title"
+              hidden
+            >
+              <div class="install-guide-card">
+                <span class="eyebrow">Theme copied</span>
+                <h2 id="install-guide-title" tabindex="-1">
+                  Install <span id="install-theme-name">your theme</span> in Workflowy
+                </h2>
+                <p class="install-beta-note">
+                  Custom themes currently use the Command Palette in
+                  <strong>Workflowy Beta</strong> for Pro users.
+                </p>
+
+                <ol class="install-steps">
+                  <li>
+                    <span class="install-step-number">1</span>
+                    <div>
+                      <strong>Open Workflowy Beta</strong>
+                      <p>
+                        Go to <a href="https://beta.workflowy.com/" target="_blank" rel="noopener noreferrer">beta.workflowy.com</a>
+                        and open the Command Palette with <kbd>Option</kbd> + <kbd>W</kbd>
+                        on Mac or <kbd>Alt</kbd> + <kbd>W</kbd> on Windows and Linux.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="install-step-number">2</span>
+                    <div>
+                      <strong>Open custom themes</strong>
+                      <p>
+                        Search for <code>customize_themes</code>, then press
+                        <kbd>Enter</kbd>. Workflowy will open your
+                        <strong>Themes</strong> area.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="install-step-number">3</span>
+                    <div>
+                      <strong>Paste your copied theme</strong>
+                      <p>
+                        Paste the outline beneath the <strong>Themes</strong>
+                        bullet. Workflowy will detect the theme automatically.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="install-step-number">4</span>
+                    <div>
+                      <strong>Turn it on</strong>
+                      <p>
+                        Open the options menu, choose <strong>Settings</strong>,
+                        then select <strong id="install-theme-name-setting">your theme</strong>
+                        from the Theme dropdown.
+                      </p>
+                    </div>
+                  </li>
+                </ol>
+
+                <div class="install-guide-footer">
+                  <div class="install-guide-links">
+                    <a
+                      href="https://workflowy.com/help/command-palette/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >Command Palette guide ↗</a>
+                    <a
+                      href="https://workflowy.com/help/settings"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >Settings guide ↗</a>
+                  </div>
+                  <div class="install-guide-actions">
+                    <button id="close-install-guide" class="guide-secondary-button" type="button">
+                      Back to preview
+                    </button>
+                    <button id="copy-theme-again" class="guide-primary-button" type="button">
+                      Copy again
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="preview-caption">
+            <span><strong>Tip:</strong> click a bullet to zoom, or edit any line.</span>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div id="reset-confirm-scrim" class="builder-modal-scrim" hidden>
+      <section
+        class="builder-confirm-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reset-confirm-title"
+        aria-describedby="reset-confirm-copy"
+      >
+        <span class="confirm-icon" aria-hidden="true">↺</span>
+        <h2 id="reset-confirm-title">Are you sure you want to reset everything?</h2>
+        <p id="reset-confirm-copy">
+          This removes every color change in your current theme. This action
+          cannot be undone.
+        </p>
+        <div class="confirm-actions">
+          <button id="cancel-reset-theme" class="guide-secondary-button" type="button">
+            Keep editing
+          </button>
+          <button id="confirm-reset-theme" class="danger-button" type="button">
+            Reset everything
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
+
+    <script src="./workflowy-demo-base.js"></script>
+    <script type="module" src="./theme-builder.js"></script>
+  </body>
+</html>
