@@ -670,20 +670,12 @@ input:focus-visible,
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 36px clamp(38px, 6vw, 80px);
+  padding: 24px clamp(38px, 6vw, 80px) 36px;
   color: var(--wf-text-primary);
   background: var(--wf-background-primary);
   transition:
     background 0.2s ease,
     color 0.2s ease;
-}
-
-.demo-outline-center {
-  width: 100%;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
 }
 
 .workflowy-demo .page-title {
