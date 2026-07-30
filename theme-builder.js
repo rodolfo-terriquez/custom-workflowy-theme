@@ -120,7 +120,6 @@ const elements = {
   installGuideTitle: document.getElementById("install-guide-title"),
   installThemeName: document.getElementById("install-theme-name"),
   installThemeNameSetting: document.getElementById("install-theme-name-setting"),
-  previewCaption: document.querySelector(".preview-caption"),
   closeInstallGuide: document.getElementById("close-install-guide"),
   copyThemeAgain: document.getElementById("copy-theme-again"),
   resetConfirmScrim: document.getElementById("reset-confirm-scrim"),
@@ -345,7 +344,6 @@ function setDialogOpen(open) {
 
 function setInstallGuideOpen(open, themeName = "") {
   elements.installGuide.hidden = !open;
-  elements.previewCaption.hidden = open;
   if (!open) return;
 
   const safeName = sanitizeThemeName(themeName || elements.themeName.value);
