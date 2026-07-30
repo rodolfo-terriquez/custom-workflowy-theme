@@ -195,6 +195,18 @@ input:focus-visible,
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
+.color-well span.is-mixed {
+  background:
+    linear-gradient(
+      135deg,
+      transparent 40%,
+      rgba(255, 255, 255, 0.92) 40%,
+      rgba(255, 255, 255, 0.92) 60%,
+      transparent 60%
+    ),
+    var(--active-color, #fff);
+}
+
 .hex-field input {
   height: 34px;
   padding: 0 11px;
@@ -247,13 +259,21 @@ input:focus-visible,
   border-bottom: 1px solid #eef0f1;
 }
 
+.group-heading {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: stretch;
+  padding-left: 12px;
+  background: #fff;
+}
+
 .group-toggle {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 14px 24px;
+  padding: 14px 24px 14px 8px;
   border: 0;
   background: #fff;
   text-align: left;
@@ -293,13 +313,67 @@ input:focus-visible,
   padding: 0 12px 10px;
 }
 
+.selection-toggle {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  align-self: center;
+  justify-self: center;
+  padding: 0;
+  border: 1.5px solid #b8c2c7;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.selection-toggle::after {
+  position: absolute;
+  inset: 4px;
+  content: "";
+  border-radius: 50%;
+  background: var(--builder-accent);
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+
+.selection-toggle:hover {
+  border-color: var(--builder-accent);
+  box-shadow: 0 0 0 3px rgba(60, 136, 175, 0.1);
+}
+
+.selection-toggle[aria-pressed="true"] {
+  border-color: var(--builder-accent);
+  background: #f3fbff;
+}
+
+.selection-toggle[aria-pressed="true"]::after,
+.selection-toggle[aria-pressed="mixed"]::after {
+  transform: scale(1);
+}
+
+.selection-toggle[aria-pressed="mixed"]::after {
+  top: 7px;
+  bottom: 7px;
+  border-radius: 999px;
+}
+
+.color-control-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+}
+
 .color-control {
   width: 100%;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 9px 10px 9px 4px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;

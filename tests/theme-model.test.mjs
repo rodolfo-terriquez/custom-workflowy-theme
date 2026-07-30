@@ -9,8 +9,10 @@ import {
   createDefaultTheme,
   decodeSharedTheme,
   encodeSharedTheme,
+  getSelectionState,
   normalizeHex,
   sanitizeThemeName,
+  toggleSelectionGroup,
 } from "../theme-model.js";
 
 test("every theme control has a concrete preview target", () => {
@@ -34,6 +36,27 @@ test("normalizeHex rejects unsupported values", () => {
   assert.equal(normalizeHex("#12"), null);
   assert.equal(normalizeHex("#abcd"), null);
   assert.equal(normalizeHex("workflowy"), null);
+});
+
+test("multi-selection reports none, partial, and complete group states", () => {
+  const controlIds = ["page", "text", "accent"];
+
+  assert.equal(getSelectionState(controlIds, new Set()), "none");
+  assert.equal(getSelectionState(controlIds, new Set(["text"])), "some");
+  assert.equal(getSelectionState(controlIds, new Set(controlIds)), "all");
+});
+
+test("group selection fills a partial group and clears a complete group", () => {
+  const controlIds = ["page", "text", "accent"];
+  const initialSelection = new Set(["text", "outside"]);
+  const selectedGroup = toggleSelectionGroup(initialSelection, controlIds);
+
+  assert.deepEqual([...selectedGroup], ["text", "outside", "page", "accent"]);
+  assert.deepEqual(
+    [...toggleSelectionGroup(selectedGroup, controlIds)],
+    ["outside"],
+  );
+  assert.deepEqual([...initialSelection], ["text", "outside"]);
 });
 
 test("sanitizeThemeName matches Workflowy's custom theme grammar", () => {

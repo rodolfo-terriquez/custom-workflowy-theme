@@ -1,4 +1,5 @@
 import {
+  ALL_CONTROLS,
   CONTROL_PREVIEWS,
   CONTROL_GROUPS,
   DEFAULT_THEME_NAME,
@@ -9,9 +10,11 @@ import {
   decodeSharedTheme,
   encodeSharedTheme,
   findControl,
+  getSelectionState,
   normalizeHex,
   sanitizeThemeName,
-} from "./theme-model.js";
+  toggleSelectionGroup,
+} from "./theme-model.js?v=20260730-1";
 
 const demoData = {
   id: "root",
@@ -134,6 +137,7 @@ let toastTimeout;
 let shareMode = Boolean(sharedTheme);
 let demo;
 let resetDialogReturnFocus;
+const selectedControlIds = new Set();
 const openGroupIds = new Set(["workspace", "sidebar"]);
 const previewStateClasses = [
   "preview-soft-surface",
@@ -150,51 +154,91 @@ if (sharedTheme) {
 
 function renderControlGroups() {
   elements.groups.innerHTML = CONTROL_GROUPS.map(
-    (group) => `
-      <section class="control-group" data-group="${group.id}">
-        <button
-          class="group-toggle"
-          type="button"
-          aria-expanded="${openGroupIds.has(group.id) ? "true" : "false"}"
-          aria-controls="group-${group.id}"
-        >
-          <span>
-            <strong>${group.label}</strong>
-            <small>${group.description}</small>
-          </span>
-          <span class="group-chevron" aria-hidden="true">⌄</span>
-        </button>
-        <div
-          id="group-${group.id}"
-          class="group-controls"
-          ${openGroupIds.has(group.id) ? "" : "hidden"}
-        >
-          ${group.controls
-            .map(
-              (item) => `
-                <button
-                  class="color-control"
-                  type="button"
-                  data-control-id="${item.id}"
-                  aria-pressed="${item.id === activeControlId ? "true" : "false"}"
-                >
-                  <span
-                    class="control-swatch"
-                    style="--swatch:${theme[item.surface][item.variable]}"
-                    aria-hidden="true"
-                  ></span>
-                  <span class="control-copy">
-                    <strong>${item.label}</strong>
-                    <small>${item.surface} · ${item.variable}</small>
-                  </span>
-                  <code>${theme[item.surface][item.variable]}</code>
-                </button>
-              `,
-            )
-            .join("")}
-        </div>
-      </section>
-    `,
+    (group) => {
+      const groupControlIds = group.controls.map((control) => control.id);
+      const groupSelectionState = getSelectionState(groupControlIds, selectedControlIds);
+      const groupSelectionAction =
+        groupSelectionState === "all" ? "Deselect" : "Select";
+
+      return `
+        <section class="control-group" data-group="${group.id}">
+          <div class="group-heading">
+            <button
+              class="selection-toggle group-selection-toggle"
+              type="button"
+              data-group-id="${group.id}"
+              data-selection-state="${groupSelectionState}"
+              aria-pressed="${
+                groupSelectionState === "some"
+                  ? "mixed"
+                  : groupSelectionState === "all"
+              }"
+              aria-label="${groupSelectionAction} all ${group.label} colors"
+              title="${groupSelectionAction} all ${group.label} colors"
+            ></button>
+            <button
+              class="group-toggle"
+              type="button"
+              aria-expanded="${openGroupIds.has(group.id) ? "true" : "false"}"
+              aria-controls="group-${group.id}"
+            >
+              <span>
+                <strong>${group.label}</strong>
+                <small>${group.description}</small>
+              </span>
+              <span class="group-chevron" aria-hidden="true">⌄</span>
+            </button>
+          </div>
+          <div
+            id="group-${group.id}"
+            class="group-controls"
+            ${openGroupIds.has(group.id) ? "" : "hidden"}
+          >
+            ${group.controls
+              .map((item) => {
+                const isMultiSelected = selectedControlIds.has(item.id);
+                const selectionAction = isMultiSelected ? "Deselect" : "Select";
+
+                return `
+                  <div
+                    class="color-control-row"
+                    data-multi-selected="${isMultiSelected}"
+                  >
+                    <button
+                      class="selection-toggle control-selection-toggle"
+                      type="button"
+                      data-control-id="${item.id}"
+                      aria-pressed="${isMultiSelected}"
+                      aria-label="${selectionAction} ${item.label} for multi-editing"
+                      title="${selectionAction} ${item.label} for multi-editing"
+                    ></button>
+                    <button
+                      class="color-control"
+                      type="button"
+                      data-control-id="${item.id}"
+                      aria-pressed="${
+                        selectedControlIds.size === 0 && item.id === activeControlId
+                      }"
+                    >
+                      <span
+                        class="control-swatch"
+                        style="--swatch:${theme[item.surface][item.variable]}"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="control-copy">
+                        <strong>${item.label}</strong>
+                        <small>${item.surface} · ${item.variable}</small>
+                      </span>
+                      <code>${theme[item.surface][item.variable]}</code>
+                    </button>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+      `;
+    },
   ).join("");
 }
 
@@ -228,27 +272,131 @@ function applyThemeToPreview() {
   }
 }
 
-function setActiveControl(controlId) {
+function getSelectedControls() {
+  return ALL_CONTROLS.filter((control) => selectedControlIds.has(control.id));
+}
+
+function getEditingControls() {
+  const selectedControls = getSelectedControls();
+  if (selectedControls.length > 0) return selectedControls;
+
+  const activeControl = findControl(activeControlId);
+  return activeControl ? [activeControl] : [];
+}
+
+function getEditorAnchorControl(editingControls = getEditingControls()) {
+  const activeControl = editingControls.find((control) => control.id === activeControlId);
+  return activeControl ?? editingControls[0] ?? null;
+}
+
+function syncColorEditor() {
+  const editingControls = getEditingControls();
+  const anchorControl = getEditorAnchorControl(editingControls);
+  if (!anchorControl) return;
+
+  activeControlId = anchorControl.id;
+  const values = editingControls.map(
+    (control) => theme[control.surface][control.variable],
+  );
+  const anchorValue = theme[anchorControl.surface][anchorControl.variable];
+  const hasMixedValues = new Set(values).size > 1;
+  const selectionCount = selectedControlIds.size;
+
+  elements.activeLabel.textContent =
+    selectionCount > 0
+      ? `${selectionCount} color${selectionCount === 1 ? "" : "s"} selected`
+      : anchorControl.label;
+  elements.colorPicker.value = anchorValue.slice(0, 7);
+  elements.colorPicker.setAttribute(
+    "aria-label",
+    selectionCount > 0
+      ? `Choose a color for ${selectionCount} selected color${
+          selectionCount === 1 ? "" : "s"
+        }`
+      : `Choose a color for ${anchorControl.label}`,
+  );
+  elements.hexValue.value = hasMixedValues ? "" : anchorValue;
+  elements.hexValue.placeholder = hasMixedValues ? "Mixed" : "";
+  elements.hexValue.removeAttribute("aria-invalid");
+  elements.colorWell.style.setProperty("--active-color", anchorValue);
+  elements.colorWell.classList.toggle("is-mixed", hasMixedValues);
+  elements.resetColor.textContent = selectionCount > 0 ? "Reset selected" : "Reset";
+}
+
+function syncPreviewForEditing() {
+  if (selectedControlIds.size > 0) {
+    clearControlPreview();
+    setMenuOpen(false);
+    setDialogOpen(false);
+    return;
+  }
+
+  const activeControl = findControl(activeControlId);
+  if (activeControl) revealControlPreview(activeControl);
+}
+
+function syncEditingState() {
+  renderControlGroups();
+  syncColorEditor();
+  syncPreviewForEditing();
+}
+
+function focusRenderedControl(selector) {
+  const control = elements.groups.querySelector(selector);
+  if (control instanceof HTMLElement) control.focus({ preventScroll: true });
+}
+
+function setActiveControl(controlId, { restoreFocus = false } = {}) {
   const control = findControl(controlId);
   if (!control) return;
 
   setInstallGuideOpen(false);
+  selectedControlIds.clear();
   activeControlId = control.id;
-  const value = theme[control.surface][control.variable];
+  syncEditingState();
+  if (restoreFocus) {
+    focusRenderedControl(`.color-control[data-control-id="${control.id}"]`);
+  }
+}
 
-  elements.activeLabel.textContent = control.label;
-  elements.colorPicker.value = value.slice(0, 7);
-  elements.hexValue.value = value;
-  elements.colorWell.style.setProperty("--active-color", value);
+function toggleControlSelection(controlId) {
+  const control = findControl(controlId);
+  if (!control) return;
 
-  document.querySelectorAll(".color-control").forEach((button) => {
-    button.setAttribute(
-      "aria-pressed",
-      button.dataset.controlId === control.id ? "true" : "false",
-    );
-  });
+  setInstallGuideOpen(false);
+  if (selectedControlIds.has(control.id)) {
+    selectedControlIds.delete(control.id);
+  } else {
+    selectedControlIds.add(control.id);
+    activeControlId = control.id;
+  }
 
-  revealControlPreview(control);
+  if (selectedControlIds.size > 0 && !selectedControlIds.has(activeControlId)) {
+    activeControlId = selectedControlIds.values().next().value;
+  }
+
+  syncEditingState();
+  focusRenderedControl(
+    `.control-selection-toggle[data-control-id="${control.id}"]`,
+  );
+}
+
+function toggleGroupControls(groupId) {
+  const group = CONTROL_GROUPS.find((candidate) => candidate.id === groupId);
+  if (!group) return;
+
+  setInstallGuideOpen(false);
+  const groupControlIds = group.controls.map((control) => control.id);
+  const nextSelection = toggleSelectionGroup(selectedControlIds, groupControlIds);
+  selectedControlIds.clear();
+  nextSelection.forEach((controlId) => selectedControlIds.add(controlId));
+
+  if (selectedControlIds.size > 0 && !selectedControlIds.has(activeControlId)) {
+    activeControlId = selectedControlIds.values().next().value;
+  }
+
+  syncEditingState();
+  focusRenderedControl(`.group-selection-toggle[data-group-id="${group.id}"]`);
 }
 
 function clearControlPreview() {
@@ -303,33 +451,40 @@ function revealControlPreview(control) {
 
 function updateActiveColor(value) {
   const normalized = normalizeHex(value);
-  const control = findControl(activeControlId);
-  if (!normalized || !control) {
+  const editingControls = getEditingControls();
+  if (!normalized || editingControls.length === 0) {
     elements.hexValue.setAttribute("aria-invalid", "true");
     return false;
   }
 
   elements.hexValue.removeAttribute("aria-invalid");
-  theme[control.surface][control.variable] = normalized;
+  editingControls.forEach((control) => {
+    theme[control.surface][control.variable] = normalized;
+  });
   applyThemeToPreview();
-  renderControlGroups();
-  setActiveControl(control.id);
+  syncEditingState();
   syncShareUrlIfNeeded();
   return true;
 }
 
 function resetActiveColor() {
-  const control = findControl(activeControlId);
-  if (!control) return;
-  updateActiveColor(control.defaultValue);
+  const editingControls = getEditingControls();
+  if (editingControls.length === 0) return;
+
+  editingControls.forEach((control) => {
+    theme[control.surface][control.variable] = control.defaultValue;
+  });
+  applyThemeToPreview();
+  syncEditingState();
+  syncShareUrlIfNeeded();
 }
 
 function resetTheme() {
   theme = createDefaultTheme();
   elements.themeName.value = DEFAULT_THEME_NAME;
-  renderControlGroups();
+  selectedControlIds.clear();
   applyThemeToPreview();
-  setActiveControl(activeControlId);
+  syncEditingState();
   syncShareUrlIfNeeded();
 }
 
@@ -430,6 +585,18 @@ async function shareTheme() {
 
 function bindEvents() {
   elements.groups.addEventListener("click", (event) => {
+    const groupSelection = event.target.closest(".group-selection-toggle");
+    if (groupSelection) {
+      toggleGroupControls(groupSelection.dataset.groupId);
+      return;
+    }
+
+    const controlSelection = event.target.closest(".control-selection-toggle");
+    if (controlSelection) {
+      toggleControlSelection(controlSelection.dataset.controlId);
+      return;
+    }
+
     const toggle = event.target.closest(".group-toggle");
     if (toggle) {
       const controls = document.getElementById(toggle.getAttribute("aria-controls"));
@@ -447,7 +614,7 @@ function bindEvents() {
 
     const control = event.target.closest(".color-control");
     if (control) {
-      setActiveControl(control.dataset.controlId);
+      setActiveControl(control.dataset.controlId, { restoreFocus: true });
     }
   });
 
@@ -462,8 +629,7 @@ function bindEvents() {
   });
 
   elements.hexValue.addEventListener("blur", () => {
-    const control = findControl(activeControlId);
-    if (control) setActiveControl(control.id);
+    syncColorEditor();
   });
 
   elements.quickColors.addEventListener("click", (event) => {

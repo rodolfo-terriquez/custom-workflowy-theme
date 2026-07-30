@@ -195,6 +195,30 @@ export function findControl(controlId) {
   return null;
 }
 
+export function getSelectionState(controlIds, selectedControlIds) {
+  const selectedIds = new Set(selectedControlIds);
+  const selectedCount = controlIds.filter((controlId) => selectedIds.has(controlId)).length;
+
+  if (selectedCount === 0) return "none";
+  if (selectedCount === controlIds.length) return "all";
+  return "some";
+}
+
+export function toggleSelectionGroup(selectedControlIds, controlIds) {
+  const nextSelection = new Set(selectedControlIds);
+  const shouldDeselect = getSelectionState(controlIds, nextSelection) === "all";
+
+  for (const controlId of controlIds) {
+    if (shouldDeselect) {
+      nextSelection.delete(controlId);
+    } else {
+      nextSelection.add(controlId);
+    }
+  }
+
+  return nextSelection;
+}
+
 export function normalizeHex(value) {
   const trimmed = String(value ?? "").trim();
   const withHash = trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
