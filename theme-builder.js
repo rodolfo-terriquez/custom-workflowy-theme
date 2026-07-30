@@ -118,7 +118,6 @@ const elements = {
   demoToast: document.getElementById("demo-toast"),
   installGuide: document.getElementById("install-guide"),
   installGuideTitle: document.getElementById("install-guide-title"),
-  installThemeName: document.getElementById("install-theme-name"),
   installThemeNameSetting: document.getElementById("install-theme-name-setting"),
   closeInstallGuide: document.getElementById("close-install-guide"),
   copyThemeAgain: document.getElementById("copy-theme-again"),
@@ -347,7 +346,6 @@ function setInstallGuideOpen(open, themeName = "") {
   if (!open) return;
 
   const safeName = sanitizeThemeName(themeName || elements.themeName.value);
-  elements.installThemeName.textContent = safeName;
   elements.installThemeNameSetting.textContent = safeName;
   window.requestAnimationFrame(() => elements.installGuideTitle.focus());
 }
@@ -373,8 +371,11 @@ async function copyTheme({ openGuide = true } = {}) {
   const outline = buildThemeOutline(safeName, cloneTheme(theme));
 
   await copyText(outline);
-  if (openGuide) setInstallGuideOpen(true, safeName);
-  showToast(openGuide ? "Theme copied — follow the installation steps" : "Theme copied again");
+  if (openGuide) {
+    setInstallGuideOpen(true, safeName);
+    return;
+  }
+  showToast("Theme copied again");
 }
 
 async function copyText(value) {
