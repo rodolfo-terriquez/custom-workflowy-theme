@@ -90,6 +90,55 @@ export const QUICK_COLORS = [
 
 export const ALL_CONTROLS = CONTROL_GROUPS.flatMap((group) => group.controls);
 
+export const DEFAULT_STARTING_THEME_ID = "light";
+
+export const STARTING_THEMES = [
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+];
+
+// Workflowy's built-in dark.css tokens, resolved through its design.css palette
+// and mapped to the same semantic surfaces used by this builder.
+const DARK_THEME_DEFAULTS = {
+  "main:background-primary": "#2A3135",
+  "main:background-secondary": "#353C3F",
+  "main:background-tertiary": "#5C6062",
+  "main:text-primary": "#FFFFFF",
+  "main:text-secondary": "#D9DBDB",
+  "main:text-tertiary": "#9EA1A2",
+  "main:text-tint": "#3C88AF",
+  "main:background-tint": "#3C88AF",
+  "main:border-primary": "#5C6062",
+  "main:border-tint": "#3C88AF",
+  "left-bar:background-primary": "#353C3F",
+  "left-bar:background-secondary": "#5C6062",
+  "left-bar:text-primary": "#FFFFFF",
+  "left-bar:text-secondary": "#D9DBDB",
+  "left-bar:text-tertiary": "#9EA1A2",
+  "left-bar:border-primary": "#5C6062",
+  "header:background-primary": "#2A3135",
+  "header:text-primary": "#9EA1A2",
+  "header:text-secondary": "#D9DBDB",
+  "header:border-primary": "#42484B",
+  "menu:background-primary": "#2A3135",
+  "menu:background-secondary": "#353C3F",
+  "menu:text-primary": "#D9DBDB",
+  "menu:text-secondary": "#9EA1A2",
+  "menu:border-primary": "#42484B",
+  "dialog:background-primary": "#2A3135",
+  "dialog:background-secondary": "#353C3F",
+  "dialog:text-primary": "#FFFFFF",
+  "dialog:text-secondary": "#D9DBDB",
+  "dialog:border-primary": "#5C6062",
+  "main:background-selected": "#336677",
+  "main:background-found": "#006699",
+  "main:background-success": "#6ACE9F",
+  "main:background-warning": "#F8C476",
+  "main:background-danger": "#F74E5D",
+  "main:text-danger": "#F74E5D",
+  "main:text-completed": "#64748B",
+};
+
 export const CONTROL_PREVIEWS = {
   "main:background-primary": { selector: ".wf-main" },
   "main:background-secondary": {
@@ -174,13 +223,37 @@ export function control(surface, variable, label, defaultValue) {
   };
 }
 
-export function createDefaultTheme() {
+export function isStartingThemeId(value) {
+  return STARTING_THEMES.some((startingTheme) => startingTheme.id === value);
+}
+
+export function normalizeStartingThemeId(value) {
+  return isStartingThemeId(value) ? value : DEFAULT_STARTING_THEME_ID;
+}
+
+export function getControlDefaultValue(
+  themeControl,
+  startingThemeId = DEFAULT_STARTING_THEME_ID,
+) {
+  const normalizedStartingThemeId = normalizeStartingThemeId(startingThemeId);
+  if (normalizedStartingThemeId === "dark") {
+    return DARK_THEME_DEFAULTS[themeControl.id] ?? themeControl.defaultValue;
+  }
+  return themeControl.defaultValue;
+}
+
+export function createDefaultTheme(
+  startingThemeId = DEFAULT_STARTING_THEME_ID,
+) {
   const theme = {};
 
   for (const group of CONTROL_GROUPS) {
     for (const item of group.controls) {
       theme[item.surface] ??= {};
-      theme[item.surface][item.variable] = item.defaultValue;
+      theme[item.surface][item.variable] = getControlDefaultValue(
+        item,
+        startingThemeId,
+      );
     }
   }
 
@@ -269,13 +342,21 @@ export function buildThemeOutline(themeName, theme) {
   return lines.join("\n");
 }
 
-export function encodeSharedTheme(themeName, theme) {
+export function encodeSharedTheme(
+  themeName,
+  theme,
+  startingThemeId = DEFAULT_STARTING_THEME_ID,
+) {
+  const normalizedStartingThemeId = normalizeStartingThemeId(startingThemeId);
   const payload = {
-    v: 1,
+    v: 2,
     n: sanitizeThemeName(themeName),
+    t: normalizedStartingThemeId,
     c: ALL_CONTROLS.map((item) => {
       const value = normalizeHex(theme[item.surface]?.[item.variable]);
-      return (value ?? item.defaultValue).slice(1);
+      return (
+        value ?? getControlDefaultValue(item, normalizedStartingThemeId)
+      ).slice(1);
     }),
   };
 
@@ -298,7 +379,7 @@ export function decodeSharedTheme(value) {
     const payload = JSON.parse(atob(padded));
 
     if (
-      payload?.v !== 1 ||
+      (payload?.v !== 1 && payload?.v !== 2) ||
       typeof payload.n !== "string" ||
       !Array.isArray(payload.c) ||
       payload.c.length !== ALL_CONTROLS.length
@@ -306,7 +387,15 @@ export function decodeSharedTheme(value) {
       return null;
     }
 
-    const theme = createDefaultTheme();
+    const startingThemeId =
+      payload.v === 1
+        ? DEFAULT_STARTING_THEME_ID
+        : isStartingThemeId(payload.t)
+          ? payload.t
+          : null;
+    if (!startingThemeId) return null;
+
+    const theme = createDefaultTheme(startingThemeId);
     for (let index = 0; index < ALL_CONTROLS.length; index += 1) {
       const item = ALL_CONTROLS[index];
       const color = normalizeHex(`#${payload.c[index]}`);
@@ -316,6 +405,7 @@ export function decodeSharedTheme(value) {
 
     return {
       name: sanitizeThemeName(payload.n),
+      startingThemeId,
       theme,
     };
   } catch {

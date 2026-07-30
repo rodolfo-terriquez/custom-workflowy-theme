@@ -2,6 +2,7 @@ import {
   ALL_CONTROLS,
   CONTROL_PREVIEWS,
   CONTROL_GROUPS,
+  DEFAULT_STARTING_THEME_ID,
   DEFAULT_THEME_NAME,
   QUICK_COLORS,
   buildThemeOutline,
@@ -10,11 +11,13 @@ import {
   decodeSharedTheme,
   encodeSharedTheme,
   findControl,
+  getControlDefaultValue,
   getSelectionState,
+  isStartingThemeId,
   normalizeHex,
   sanitizeThemeName,
   toggleSelectionGroup,
-} from "./theme-model.js?v=20260730-1";
+} from "./theme-model.js?v=20260730-2";
 
 const demoData = {
   id: "root",
@@ -110,6 +113,9 @@ const elements = {
   activeLabel: document.getElementById("active-color-label"),
   quickColors: document.getElementById("quick-colors"),
   themeName: document.getElementById("theme-name"),
+  startingThemes: [
+    ...document.querySelectorAll('input[name="starting-theme"]'),
+  ],
   resetColor: document.getElementById("reset-color"),
   resetTheme: document.getElementById("reset-theme"),
   copyTheme: document.getElementById("copy-theme"),
@@ -131,7 +137,16 @@ const elements = {
 
 const sharedThemeParam = new URLSearchParams(window.location.search).get("theme");
 const sharedTheme = decodeSharedTheme(sharedThemeParam);
-let theme = sharedTheme?.theme ?? createDefaultTheme();
+let startingThemeId =
+  sharedTheme?.startingThemeId ?? DEFAULT_STARTING_THEME_ID;
+const themeDrafts = {
+  light: createDefaultTheme("light"),
+  dark: createDefaultTheme("dark"),
+};
+if (sharedTheme) {
+  themeDrafts[startingThemeId] = sharedTheme.theme;
+}
+let theme = themeDrafts[startingThemeId];
 let activeControlId = CONTROL_GROUPS[0].controls[0].id;
 let toastTimeout;
 let shareMode = Boolean(sharedTheme);
@@ -150,6 +165,32 @@ const previewStateClasses = [
 
 if (sharedTheme) {
   elements.themeName.value = sharedTheme.name;
+}
+
+function syncStartingThemeControl() {
+  elements.startingThemes.forEach((input) => {
+    input.checked = input.value === startingThemeId;
+  });
+}
+
+function setStartingTheme(nextStartingThemeId) {
+  if (
+    !isStartingThemeId(nextStartingThemeId) ||
+    nextStartingThemeId === startingThemeId
+  ) {
+    syncStartingThemeControl();
+    return;
+  }
+
+  setInstallGuideOpen(false);
+  themeDrafts[startingThemeId] = theme;
+  startingThemeId = nextStartingThemeId;
+  theme = themeDrafts[startingThemeId];
+  selectedControlIds.clear();
+  applyThemeToPreview();
+  syncEditingState();
+  syncStartingThemeControl();
+  syncShareUrlIfNeeded();
 }
 
 function renderControlGroups() {
@@ -472,7 +513,10 @@ function resetActiveColor() {
   if (editingControls.length === 0) return;
 
   editingControls.forEach((control) => {
-    theme[control.surface][control.variable] = control.defaultValue;
+    theme[control.surface][control.variable] = getControlDefaultValue(
+      control,
+      startingThemeId,
+    );
   });
   applyThemeToPreview();
   syncEditingState();
@@ -480,7 +524,8 @@ function resetActiveColor() {
 }
 
 function resetTheme() {
-  theme = createDefaultTheme();
+  theme = createDefaultTheme(startingThemeId);
+  themeDrafts[startingThemeId] = theme;
   elements.themeName.value = DEFAULT_THEME_NAME;
   selectedControlIds.clear();
   applyThemeToPreview();
@@ -564,7 +609,11 @@ function buildShareUrl() {
   url.search = "";
   url.searchParams.set(
     "theme",
-    encodeSharedTheme(elements.themeName.value, cloneTheme(theme)),
+    encodeSharedTheme(
+      elements.themeName.value,
+      cloneTheme(theme),
+      startingThemeId,
+    ),
   );
   return url;
 }
@@ -643,6 +692,12 @@ function bindEvents() {
     syncShareUrlIfNeeded();
   });
 
+  elements.startingThemes.forEach((input) => {
+    input.addEventListener("change", (event) => {
+      if (event.target.checked) setStartingTheme(event.target.value);
+    });
+  });
+
   elements.resetColor.addEventListener("click", resetActiveColor);
   elements.resetTheme.addEventListener("click", () => setResetConfirmOpen(true));
   elements.copyTheme.addEventListener("click", copyTheme);
@@ -696,4 +751,5 @@ renderQuickColors();
 applyThemeToPreview();
 bindEvents();
 initDemo();
+syncStartingThemeControl();
 setActiveControl(activeControlId);

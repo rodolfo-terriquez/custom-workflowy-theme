@@ -5,6 +5,7 @@ import {
   ALL_CONTROLS,
   CONTROL_PREVIEWS,
   DEFAULT_THEME_NAME,
+  DEFAULT_STARTING_THEME_ID,
   buildThemeOutline,
   createDefaultTheme,
   decodeSharedTheme,
@@ -36,6 +37,30 @@ test("normalizeHex rejects unsupported values", () => {
   assert.equal(normalizeHex("#12"), null);
   assert.equal(normalizeHex("#abcd"), null);
   assert.equal(normalizeHex("workflowy"), null);
+});
+
+test("light and dark starting themes use complete Workflowy palettes", () => {
+  const lightTheme = createDefaultTheme("light");
+  const darkTheme = createDefaultTheme("dark");
+
+  assert.equal(lightTheme.main["background-primary"], "#FFFFFF");
+  assert.equal(lightTheme.main["text-primary"], "#2A3135");
+  assert.equal(darkTheme.main["background-primary"], "#2A3135");
+  assert.equal(darkTheme.main["background-secondary"], "#353C3F");
+  assert.equal(darkTheme.main["text-primary"], "#FFFFFF");
+  assert.equal(darkTheme.header["border-primary"], "#42484B");
+  assert.equal(darkTheme.main["background-selected"], "#336677");
+
+  for (const control of ALL_CONTROLS) {
+    assert.ok(
+      normalizeHex(lightTheme[control.surface][control.variable]),
+      `missing light value for ${control.id}`,
+    );
+    assert.ok(
+      normalizeHex(darkTheme[control.surface][control.variable]),
+      `missing dark value for ${control.id}`,
+    );
+  }
 });
 
 test("multi-selection reports none, partial, and complete group states", () => {
@@ -80,18 +105,34 @@ test("buildThemeOutline emits a paste-ready Workflowy hierarchy", () => {
   assert.match(outline, /\n\tdialog\n/);
 });
 
-test("shared theme URLs round-trip the name and every color", () => {
-  const theme = createDefaultTheme();
+test("shared theme URLs round-trip the name, starting theme, and every color", () => {
+  const theme = createDefaultTheme("dark");
   theme.main["background-primary"] = "#112233";
   theme["left-bar"]["text-primary"] = "#AABBCC";
 
-  const encoded = encodeSharedTheme("Night Sky", theme);
+  const encoded = encodeSharedTheme("Night Sky", theme, "dark");
   const decoded = decodeSharedTheme(encoded);
 
   assert.equal(decoded.name, "Night Sky");
+  assert.equal(decoded.startingThemeId, "dark");
   assert.equal(decoded.theme.main["background-primary"], "#112233");
   assert.equal(decoded.theme["left-bar"]["text-primary"], "#AABBCC");
   assert.ok(encoded.length < 1000);
+});
+
+test("legacy shared themes continue to use the light starting theme", () => {
+  const lightTheme = createDefaultTheme();
+  const legacyPayload = {
+    v: 1,
+    n: "Legacy Theme",
+    c: ALL_CONTROLS.map((control) =>
+      lightTheme[control.surface][control.variable].slice(1),
+    ),
+  };
+  const decoded = decodeSharedTheme(btoa(JSON.stringify(legacyPayload)));
+
+  assert.equal(decoded.startingThemeId, DEFAULT_STARTING_THEME_ID);
+  assert.equal(decoded.theme.main["background-primary"], "#FFFFFF");
 });
 
 test("shared theme decoder rejects malformed payloads", () => {

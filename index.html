@@ -8,7 +8,7 @@
       content="Build a custom Workflowy color theme and preview every change in a live miniature Workflowy."
     />
     <title>Workflowy Theme Builder</title>
-    <link rel="stylesheet" href="./styles.css?v=20260730-5" />
+    <link rel="stylesheet" href="./styles.css?v=20260730-7" />
   </head>
   <body>
     <div class="theme-builder-shell">
@@ -27,6 +27,35 @@
             autocomplete="off"
           />
         </div>
+
+        <fieldset class="starting-theme-field">
+          <legend>Starting theme</legend>
+          <div class="starting-theme-options">
+            <label class="starting-theme-option">
+              <input
+                type="radio"
+                name="starting-theme"
+                value="light"
+                checked
+              />
+              <span class="starting-theme-choice">
+                <span class="starting-theme-swatch starting-theme-swatch-light" aria-hidden="true"></span>
+                Light
+              </span>
+            </label>
+            <label class="starting-theme-option">
+              <input
+                type="radio"
+                name="starting-theme"
+                value="dark"
+              />
+              <span class="starting-theme-choice">
+                <span class="starting-theme-swatch starting-theme-swatch-dark" aria-hidden="true"></span>
+                Dark
+              </span>
+            </label>
+          </div>
+        </fieldset>
 
         <section class="color-editor" aria-labelledby="active-color-label">
           <div class="editor-heading">
@@ -59,9 +88,6 @@
         <div id="control-groups" class="control-groups"></div>
 
         <div class="builder-actions">
-          <button id="copy-theme" class="primary-button" type="button">
-            <span>Copy Your Theme</span>
-          </button>
           <button id="reset-theme" class="secondary-button" type="button">
             Reset theme
           </button>
@@ -70,6 +96,11 @@
 
       <main class="preview-stage">
         <div class="preview-stage-header">
+          <div class="preview-stage-actions">
+            <button id="copy-theme" class="stage-button stage-button-primary" type="button">
+              Copy your theme
+            </button>
+          </div>
           <div class="preview-stage-actions">
             <button id="share-theme" class="stage-button" type="button">Share theme</button>
           </div>
@@ -284,6 +315,6 @@
     <div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
 
     <script src="./workflowy-demo-base.js"></script>
-    <script type="module" src="./theme-builder.js?v=20260730-1"></script>
+    <script type="module" src="./theme-builder.js?v=20260730-2"></script>
   </body>
 </html>
