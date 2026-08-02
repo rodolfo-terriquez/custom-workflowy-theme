@@ -4,6 +4,8 @@ A browser-based visual builder for creating custom Workflowy color themes.
 Choose colors from the control panel, preview every change in a miniature
 Workflowy outline, and copy the finished theme in Workflowy's outline format.
 
+More from this collection: [Workflowy tools by Rodolfo](https://madebyrodolfo.com/workflowy/).
+
 **[Open the live theme builder](https://custom-workflowy-theme.pages.dev/)**
 
 ## Features
